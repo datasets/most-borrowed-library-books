@@ -1,0 +1,581 @@
+{
+  "name": "most-borrowed-library-books",
+  "title": "Most Borrowed Library Books by Year",
+  "description": "Michelle Obama's Becoming was borrowed 21,000 times in 2019, the most of any book in any year. The 100 books people borrow most from Seattle's public library, every year since 2005, on paper, as e-books and as audiobooks.",
+  "keywords": [
+    "most borrowed library books",
+    "most popular library books",
+    "library checkouts",
+    "library loans by year",
+    "Seattle Public Library checkouts",
+    "e-book vs print library loans",
+    "most popular books by year",
+    "audiobook popularity"
+  ],
+  "licenses": [
+    {
+      "name": "other-pd",
+      "title": "Public Domain",
+      "path": "https://data.seattle.gov/d/tmmm-ytt6"
+    }
+  ],
+  "sources": [
+    {
+      "title": "The Seattle Public Library: Checkouts by Title",
+      "path": "https://data.seattle.gov/d/tmmm-ytt6"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "monthly",
+    "maxLagDays": 400,
+    "workflow": ".github/workflows/update.yml",
+    "gate": {
+      "resources": {
+        "top-100": {
+          "key": [
+            "year",
+            "rank"
+          ],
+          "dateField": "year",
+          "maxKeyLoss": 0
+        },
+        "loans-by-year": {
+          "key": "year",
+          "dateField": "year",
+          "maxKeyLoss": 0
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "top-100",
+      "path": "data/top-100.csv",
+      "title": "The 100 most borrowed books each year",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "year",
+          "rank"
+        ],
+        "fields": [
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year. 2005 starts in April; the latest year runs to the last month published."
+          },
+          {
+            "name": "rank",
+            "type": "integer",
+            "description": "Place in the year's list, 1 is the most borrowed."
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "description": "Title, without its subtitle unless the book is one of a series."
+          },
+          {
+            "name": "author",
+            "type": "string",
+            "description": "Author. Blank for a few older catalogue entries."
+          },
+          {
+            "name": "loans",
+            "type": "integer",
+            "description": "Times borrowed in the year, all three formats."
+          },
+          {
+            "name": "paper",
+            "type": "integer",
+            "description": "Loans of the printed book."
+          },
+          {
+            "name": "ebook",
+            "type": "integer",
+            "description": "Loans of the e-book."
+          },
+          {
+            "name": "audiobook",
+            "type": "integer",
+            "description": "Loans of the downloaded audiobook. CDs are not counted."
+          }
+        ]
+      }
+    },
+    {
+      "name": "loans-by-year",
+      "path": "data/loans-by-year.csv",
+      "title": "Loans of all books each year, on paper, as e-books and as audiobooks",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "year"
+        ],
+        "fields": [
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year."
+          },
+          {
+            "name": "months",
+            "type": "string",
+            "description": "First and last month counted."
+          },
+          {
+            "name": "paper",
+            "type": "integer",
+            "description": "Loans of the printed book."
+          },
+          {
+            "name": "ebook",
+            "type": "integer",
+            "description": "Loans of the e-book."
+          },
+          {
+            "name": "audiobook",
+            "type": "integer",
+            "description": "Loans of the downloaded audiobook. CDs are not counted."
+          },
+          {
+            "name": "total",
+            "type": "integer",
+            "description": "All three together."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "paper-digital",
+      "title": "Two in three library books are now borrowed without touching paper",
+      "description": "Books borrowed from Seattle's public library, million loans a year, 2006 to 2025. In 2010 e-books and downloaded audiobooks were 4% of loans. In 2025 they were 67%: 5.6 million, against 2.7 million on paper. Branches closed for much of 2020.",
+      "resources": [
+        "loans-by-year"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 330,
+        "transform": [
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "last"
+              }
+            ]
+          },
+          {
+            "filter": "datum.yr > 2005 && datum.yr < datum.last"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "end"
+              }
+            ]
+          },
+          {
+            "calculate": "(toNumber(datum.ebook)+toNumber(datum.audiobook))",
+            "as": "dig"
+          }
+        ],
+        "layer": [
+          {
+            "transform": [
+              {
+                "calculate": "toNumber(datum.paper)/1000000",
+                "as": "v"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.4,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2006,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Million loans a year",
+                  "tickCount": 5,
+                  "format": "d"
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Paper books, million loans",
+                  "format": ".1f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "calculate": "toNumber(datum.dig)/1000000",
+                "as": "v"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.8,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2006,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Million loans a year",
+                  "tickCount": 5,
+                  "format": "d"
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "E-books and audiobooks, million loans",
+                  "format": ".1f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "calculate": "toNumber(datum.paper)/1000000",
+                "as": "v"
+              },
+              {
+                "filter": "datum.yr == 2009"
+              },
+              {
+                "calculate": "'Paper books'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "align": "center",
+              "dy": -12
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2006,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Million loans a year",
+                  "tickCount": 5,
+                  "format": "d"
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "calculate": "toNumber(datum.dig)/1000000",
+                "as": "v"
+              },
+              {
+                "filter": "datum.yr == 2018"
+              },
+              {
+                "calculate": "'E-books and audiobooks'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "right",
+              "dx": -8,
+              "dy": -4
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2006,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Million loans a year",
+                  "tickCount": 5,
+                  "format": "d"
+                },
+                "scale": {
+                  "zero": true,
+                  "nice": true
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "number-ones",
+      "title": "No book has been borrowed more in a year than Michelle Obama's Becoming",
+      "description": "The most borrowed book of each year at Seattle's public library, and how many times it went out, on paper, as an e-book or as an audiobook. Becoming had 21,000 loans in 2019. Lessons in Chemistry came closest, with 18,000 in 2023.",
+      "resources": [
+        "top-100"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 470,
+        "transform": [
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "last"
+              }
+            ]
+          },
+          {
+            "filter": "datum.yr > 2005 && datum.yr < datum.last && toNumber(datum.rank) == 1"
+          },
+          {
+            "calculate": "datum.title + '  ' + format(toNumber(datum.loans), ',d')",
+            "as": "lab"
+          },
+          {
+            "calculate": "toNumber(datum.loans)",
+            "as": "v"
+          },
+          {
+            "calculate": "'' + datum.yr",
+            "as": "ylab"
+          },
+          {
+            "calculate": "0",
+            "as": "zero"
+          }
+        ],
+        "layer": [
+          {
+            "mark": {
+              "type": "bar"
+            },
+            "encoding": {
+              "y": {
+                "field": "ylab",
+                "type": "nominal",
+                "sort": "descending",
+                "axis": {
+                  "title": "",
+                  "ticks": false,
+                  "domain": false,
+                  "labelFontSize": 12,
+                  "labelColor": "#111827"
+                }
+              },
+              "x": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": null,
+                "scale": {
+                  "domain": [
+                    0,
+                    21000
+                  ]
+                }
+              },
+              "color": {
+                "condition": {
+                  "test": "datum.title == 'Becoming'",
+                  "value": "#111827"
+                },
+                "value": "#c9ced6"
+              },
+              "tooltip": [
+                {
+                  "field": "title",
+                  "type": "nominal",
+                  "title": "Book"
+                },
+                {
+                  "field": "author",
+                  "type": "nominal",
+                  "title": "Author"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Loans",
+                  "format": ",d"
+                }
+              ]
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 6,
+              "fontSize": 12,
+              "color": "#111827"
+            },
+            "encoding": {
+              "y": {
+                "field": "ylab",
+                "type": "nominal",
+                "sort": "descending",
+                "axis": {
+                  "title": "",
+                  "ticks": false,
+                  "domain": false,
+                  "labelFontSize": 12,
+                  "labelColor": "#111827"
+                }
+              },
+              "x": {
+                "field": "zero",
+                "type": "quantitative",
+                "axis": null,
+                "scale": {
+                  "domain": [
+                    0,
+                    21000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              },
+              "color": {
+                "condition": {
+                  "test": "datum.title == 'Becoming'",
+                  "value": "#ffffff"
+                },
+                "value": "#111827"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
