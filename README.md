@@ -24,7 +24,7 @@ In 2019 Seattle's library lent Michelle Obama's *Becoming* 21,000 times, more th
 
 The Seattle Public Library, [Checkouts by Title](https://data.seattle.gov/d/tmmm-ytt6), City of Seattle open data. Marked "Public Domain". Retrieved 27 December 2026. We picked out books, e-books and audiobooks, added up the months, and joined the formats of each book.
 
-See also [Project Gutenberg's catalogue](https://datahub.io/commons/gutenberg-catalogue).
+See also [Project Gutenberg's catalogue](https://datahub.io/core/gutenberg-catalogue).
 
 ## Upkeep
 
